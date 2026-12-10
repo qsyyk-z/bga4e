@@ -4,10 +4,10 @@
 #include "card_classifier_poker.hpp"
 #include "card_labels.hpp"
 #include "camera_web.h"
-#include "camera_serial.h"
 #include "dl_define.hpp"
 #include "dl_image.hpp"
 #include "fb_gfx.h"
+#include "net_client.h"
 
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -215,6 +215,16 @@ static void card_ai_task(void *arg)
             continue;
         }
 
+        /* JPEG 模式（800x600 硬件编码）：本地 ESP-DL 只吃 RGB565，
+           这里直接转交网络上传，跳过识别与 LCD 预览。 */
+        if (frame->format != PIXFORMAT_RGB565)
+        {
+            net_client_publish(frame, s_mode ? "poker" : "mahjong");
+            esp_camera_fb_return(frame);
+            frame = NULL;
+            continue;
+        }
+
         int width = frame->width;
         int height = frame->height;
         card_prepare_input((const uint16_t *)frame->buf, width, height, s_input_buf);
@@ -303,9 +313,11 @@ static void card_ai_task(void *arg)
             fb_gfx_printf(frame, 4, 36, CARD_COLOR_GREEN, "CONF:%.2f", conf);
         }
 
+        /* 网络上传：内部按 1.5s 限流并做 PSRAM 拷贝，不阻塞本任务。 */
+        net_client_publish(frame, s_mode ? "poker" : "mahjong");
+
         /* 只有网页有客户端时才编码 JPEG，避免影响本地 LCD 帧率。 */
         camera_web_publish(frame);
-        camera_serial_publish(frame);
 
         if (xQueueAIFrameO)
         {

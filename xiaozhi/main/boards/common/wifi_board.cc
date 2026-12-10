@@ -11,6 +11,7 @@
 #include <freertos/task.h>
 #include <esp_network.h>
 #include <esp_log.h>
+#include <esp_netif.h>
 
 #include <wifi_station.h>
 #include <wifi_configuration_ap.h>
@@ -110,6 +111,23 @@ void WifiBoard::StartNetwork() {
         wifi_config_mode_ = true;
         EnterWifiConfigMode();
         return;
+    }
+
+    // 手机热点有时不在 DHCP 里下发 DNS（或下发的地址板子用不了）：
+    // 板子能拿到 IP、能 ping 通电脑，但域名解析失败 ——
+    //   E esp-tls: couldn't get hostname for :api.tenclass.net
+    // 结果拿不到云端配置，小智就彻底没声音。这里强制覆盖成公共 DNS 兜底。
+    esp_netif_t* sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (sta != nullptr) {
+        esp_netif_dns_info_t dns = {};
+        dns.ip.type = ESP_IPADDR_TYPE_V4;
+        dns.ip.u_addr.ip4.addr = esp_ip4addr_aton("223.5.5.5");
+        esp_netif_set_dns_info(sta, ESP_NETIF_DNS_MAIN, &dns);
+        dns.ip.u_addr.ip4.addr = esp_ip4addr_aton("119.29.29.29");
+        esp_netif_set_dns_info(sta, ESP_NETIF_DNS_BACKUP, &dns);
+        ESP_LOGI(TAG, "DNS override -> 223.5.5.5 / 119.29.29.29");
+    } else {
+        ESP_LOGW(TAG, "WIFI_STA_DEF netif not found, keep DHCP DNS");
     }
 }
 

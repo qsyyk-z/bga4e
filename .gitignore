@@ -42,3 +42,21 @@ backend/build_out*.txt
 /xiaozhi/sdkconfig.bak_*
 /xiaozhi/build_*.txt
 /xiaozhi/releases/
+
+# ---- 2026-12 补充：构建输出 / 调试产物（勿入库）----
+*.log
+firmware_app/build_net/
+firmware_app/build_*/
+firmware_app/managed_components/
+firmware_app/.vscode/
+firmware_app/*.jpg
+xiaozhi/backup_*/
+_merge_backup_*/
+xiaozhi/build_net*/
+*.vdl0_*
+
+# 本机私有配置（WiFi / 电脑 IP）
+firmware_app/main/APP/net_client_local.h
+
+# 网关运行期产物（日志/最后帧/截图）
+vision_service/runtime/

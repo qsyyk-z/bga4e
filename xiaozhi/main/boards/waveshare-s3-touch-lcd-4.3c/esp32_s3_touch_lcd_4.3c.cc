@@ -50,12 +50,34 @@ private:
     esp_io_expander_handle_t io_expander = NULL;
     PowerSaveTimer* power_save_timer_;
     CustomBacklight* backlight_;
+    bool touch_was_down_ = false;
+
+    // LVGL 的触摸不会主动通知 PowerSaveTimer。这块板子原来根本没有 WakeUp() 调用，
+    // 一旦 60 秒后进入省电（背光 10），就再也醒不过来。
+    // 这里每 200 ms 扫一次输入设备，只在“按下”的上升沿唤醒，避免长按期间反复调用。
+    static void WakeOnTouch(lv_timer_t* timer) {
+        auto* self = static_cast<WaveshareEsp32s3TouchLCD43c*>(lv_timer_get_user_data(timer));
+        if (self == nullptr || self->power_save_timer_ == nullptr) return;
+        bool down = false;
+        for (lv_indev_t* indev = lv_indev_get_next(nullptr); indev != nullptr;
+             indev = lv_indev_get_next(indev)) {
+            if (lv_indev_get_state(indev) == LV_INDEV_STATE_PRESSED) {
+                down = true;
+                break;
+            }
+        }
+        if (down && !self->touch_was_down_) {
+            self->power_save_timer_->WakeUp();
+        }
+        self->touch_was_down_ = down;
+    }
 
     void InitializePowerSaveTimer() {
-        power_save_timer_ = new PowerSaveTimer(-1, 60, 300);
+        // 60 秒太短：看牌/思考时很容易触发。改成 3 分钟降到 25%。
+        power_save_timer_ = new PowerSaveTimer(-1, 180, 300);
         power_save_timer_->OnEnterSleepMode([this]() {
             GetDisplay()->SetPowerSaveMode(true);
-            GetBacklight()->SetBrightness(10);
+            GetBacklight()->SetBrightness(25);
         });
         power_save_timer_->OnExitSleepMode([this]() {
             GetDisplay()->SetPowerSaveMode(false);
@@ -261,7 +283,11 @@ public:
         InitializeTools();
 
         MahjongUi::Init(display_);
-        GetBacklight()->SetBrightness(100);
+        // 用保存值（默认 100），不要写死 100：
+        // 否则“熄屏后唤醒”走的是 RestoreBrightness，两边不一致，亮度会从 100 跳到 75。
+        GetBacklight()->RestoreBrightness();
+        // 触摸唤醒：LVGL 初始化完成后才能建定时器
+        lv_timer_create(&WaveshareEsp32s3TouchLCD43c::WakeOnTouch, 200, this);
     }
 
     virtual AudioCodec* GetAudioCodec() override {

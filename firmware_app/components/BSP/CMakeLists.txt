@@ -1,9 +1,4 @@
 set(src_dirs
-            LED
-            IIC
-            XL9555
-            SPI
-            LCD
             CAMERA)
 
 set(include_dirs

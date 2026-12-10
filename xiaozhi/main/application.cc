@@ -9,6 +9,9 @@
 #include "assets/lang_config.h"
 #include "mcp_server.h"
 #include "mahjong_mcp.h"
+#ifdef CONFIG_BOARD_TYPE_ESP32S3_Touch_LCD_4_3C
+#include "mahjong_ui.h"
+#endif
 
 #include <cstring>
 #include <esp_log.h>
@@ -103,7 +106,14 @@ void Application::CheckNewVersion(Ota& ota) {
         retry_count = 0;
         retry_delay = 10; // 重置重试延迟时间
 
-        if (ota.HasNewVersion()) {
+        // 自定义固件：禁用自动 OTA，避免联网时被云端版本覆盖。
+        // 注意：CheckVersion 仍要执行，它同时负责获取 MQTT/WebSocket 配置。
+        constexpr bool kAllowOta = false;
+        if (!kAllowOta && ota.HasNewVersion()) {
+            ESP_LOGW(TAG, "OTA disabled: cloud has %s, keep local firmware",
+                     ota.GetFirmwareVersion().c_str());
+        }
+        if (kAllowOta && ota.HasNewVersion()) {
             Alert(Lang::Strings::OTA_UPGRADE, Lang::Strings::UPGRADING, "happy", Lang::Sounds::OGG_UPGRADE);
 
             vTaskDelay(pdMS_TO_TICKS(3000));
@@ -431,6 +441,9 @@ void Application::Start() {
                     ESP_LOGI(TAG, "<< %s", text->valuestring);
                     Schedule([this, display, message = std::string(text->valuestring)]() {
                         display->SetChatMessage("assistant", message.c_str());
+#ifdef CONFIG_BOARD_TYPE_ESP32S3_Touch_LCD_4_3C
+                        MahjongUi::OnAssistantText(message);
+#endif
                     });
                 }
             }
@@ -440,6 +453,10 @@ void Application::Start() {
                 ESP_LOGI(TAG, ">> %s", text->valuestring);
                 Schedule([this, display, message = std::string(text->valuestring)]() {
                     display->SetChatMessage("user", message.c_str());
+#ifdef CONFIG_BOARD_TYPE_ESP32S3_Touch_LCD_4_3C
+                    // 读牌撞车后的语音确认：有待确认的摸牌时，直接从原话里认牌名
+                    MahjongUi::OnUserText(message);
+#endif
                 });
             }
         } else if (strcmp(type->valuestring, "llm") == 0) {

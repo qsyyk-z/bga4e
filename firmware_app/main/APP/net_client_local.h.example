@@ -1,0 +1,17 @@
+#pragma once
+
+/* ============================================================
+ * 本机私有配置模板
+ * ------------------------------------------------------------
+ * 1. 复制本文件为 net_client_local.h（同一目录）
+ * 2. 填入你自己的 2.4G 热点名 / 密码 / 电脑 IP
+ * 3. net_client_local.h 已被 .gitignore 忽略，不会提交
+ * ============================================================ */
+
+/* 手机热点或路由器（必须是 2.4G，ESP32-S3 不支持 5G） */
+#define BGA4E_WIFI_SSID      "your-2.4g-ssid"
+#define BGA4E_WIFI_PASS      "your-password"
+
+/* 电脑上网关的地址（IP 换成你电脑在热点网段里的地址） */
+#define BGA4E_SERVER_URL     "http://192.168.43.5:8010/api/v1/recognize"
+#define BGA4E_DISPLAY_URL    "http://192.168.43.5:8010/api/v1/last"
