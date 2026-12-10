@@ -24,6 +24,9 @@ set(SOURCES "audio/audio_codec.cc"
             "settings.cc"
             "device_state_event.cc"
             "main.cc"
+            "assets/fonts/font_bga_30_4.c"
+            "assets/fonts/font_bga_16_4.c"
+            "assets/fonts/font_bga_14_1.c"
             )
 
 set(INCLUDE_DIRS "." "display" "audio" "protocols")

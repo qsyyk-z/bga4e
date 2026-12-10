@@ -1,4 +1,4 @@
-#include "camera.h"
+﻿#include "camera.h"
 
  /* 摄像头配置 */
  static camera_config_t camera_config = {
@@ -23,15 +23,15 @@
      .pin_href = CAM_PIN_HREF,
      .pin_pclk = CAM_PIN_PCLK,
      /* 图像配置 */
-     .xclk_freq_hz = 10000000,
+     .xclk_freq_hz = 20000000,
      .ledc_timer = LEDC_TIMER_0,
      .ledc_channel = LEDC_CHANNEL_0,
      .fb_location = CAMERA_FB_IN_PSRAM,
-     .pixel_format = PIXFORMAT_RGB565,       /* 图像输出模式 */
-     .frame_size = FRAMESIZE_QVGA,          /* 图像输出大小 */
-     .jpeg_quality = 63,                     /* 0-63，对于OV系列相机传感器，数量越少意味着质量越高 */
-     .fb_count = 1,                          /* 当使用jpeg模式时，如果fb_count超过一个，则驱动程序将在连续模式下工作 */
-     .grab_mode = CAMERA_GRAB_WHEN_EMPTY,
+     .pixel_format = PIXFORMAT_JPEG,          /* 硬件 JPEG 直出，识别在电脑端 */
+     .frame_size = FRAMESIZE_UXGA,            /* 1600x1200：牌面 >=55px；SVGA 下远端只有 38px */
+     .jpeg_quality = 12,                     /* 0-63，对于OV系列相机传感器，数量越少意味着质量越高 */
+     .fb_count = 2,                          /* 当使用jpeg模式时，如果fb_count超过一个，则驱动程序将在连续模式下工作 */
+     .grab_mode = CAMERA_GRAB_LATEST,
  };
  
  /**
@@ -45,7 +45,7 @@
  
      if (CAM_PIN_PWDN == GPIO_NUM_NC)
      {
-         CAM_LED(0);
+    /* CAM_LED(0);  // 本板无 XL9555，避免拉起旧版 I2C 驱动 */
          vTaskDelay(10);  /* 等待电源稳定 */
      } 
  
@@ -123,3 +123,10 @@
      fb = NULL;
  }
  
+
+
+
+
+
+
+
